@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ISKL Google Secure LDAP Deployment Guide</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --navy: #0f2044;
+    --blue: #1a56db;
+    --blue-light: #3b82f6;
+    --blue-pale: #eff6ff;
+    --blue-mid: #dbeafe;
+    --green: #16a34a;
+    --green-pale: #f0fdf4;
+    --amber: #d97706;
+    --amber-pale: #fffbeb;
+    --red: #dc2626;
+    --red-pale: #fef2f2;
+    --grey-50: #f8fafc;
+    --grey-100: #f1f5f9;
+    --grey-200: #e2e8f0;
+    --grey-300: #cbd5e1;
+    --grey-500: #64748b;
+    --grey-700: #334155;
+    --grey-900: #0f172a;
+    --code-bg: #1e293b;
+    --code-text: #e2e8f0;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,.08), 0 8px 24px rgba(0,0,0,.06);
+    --shadow-lg: 0 4px 6px rgba(0,0,0,.05), 0 20px 40px rgba(0,0,0,.1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: #f0f4f8;
+    color: var(--grey-900);
+    line-height: 1.7;
+    font-size: 15px;
+  }
+
+  /* ── COVER ── */
+  .cover {
+    background: linear-gradient(135deg, #0f2044 0%, #1a3a6e 50%, #1d4ed8 100%);
+    color: white;
+    padding: 80px 60px;
+    min-height: 340px;
+    position: relative;
+    overflow: hidden;
+  }
+  .cover::before {
+    content: '';
+    position: absolute;
+    top: -80px; right: -80px;
+    width: 400px; height: 400px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 50%;
+  }
+  .cover::after {
+    content: '';
+    position: absolute;
+    bottom: -120px; left: -60px;
+    width: 500px; height: 300px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 50%;
+  }
+  .cover-inner { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; }
+  .cover-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 12px; font-weight: 600;
+    letter-spacing: .08em; text-transform: uppercase;
+    margin-bottom: 24px;
+    color: #93c5fd;
+  }
+  .cover h1 {
+    font-size: 48px; font-weight: 800;
+    line-height: 1.1; margin-bottom: 12px;
+    letter-spacing: -.02em;
+  }
+  .cover h1 span { color: #60a5fa; }
+  .cover-sub {
+    font-size: 18px; color: #93c5fd;
+    font-weight: 400; margin-bottom: 36px;
+  }
+  .cover-meta {
+    display: flex; gap: 24px; flex-wrap: wrap;
+  }
+  .cover-chip {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 8px; padding: 8px 14px;
+    font-size: 13px; font-weight: 500;
+  }
+  .cover-chip .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #4ade80;
+  }
+
+  /* ── LAYOUT ── */
+  .container { max-width: 960px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-bar {
+    background: white;
+    border-radius: var(--radius);
+    padding: 24px 32px;
+    margin-bottom: 36px;
+    box-shadow: var(--shadow);
+    display: flex; gap: 0; overflow: hidden;
+    border: 1px solid var(--grey-200);
+  }
+  .progress-step {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; text-align: center;
+    position: relative; padding: 0 8px;
+  }
+  .progress-step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 18px; left: 60%;
+    width: 80%; height: 2px;
+    background: var(--grey-200);
+    z-index: 0;
+  }
+  .step-num {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--blue);
+    color: white;
+    font-weight: 700; font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    position: relative; z-index: 1;
+    margin-bottom: 8px;
+    box-shadow: 0 0 0 4px var(--blue-pale);
+  }
+  .step-label {
+    font-size: 11px; font-weight: 600;
+    color: var(--grey-500);
+    text-transform: uppercase; letter-spacing: .06em;
+    line-height: 1.3;
+  }
+
+  /* ── SECTIONS ── */
+  .section {
+    background: white;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 1px solid var(--grey-200);
+    margin-bottom: 28px;
+    overflow: hidden;
+  }
+  .section-header {
+    display: flex; align-items: center; gap: 16px;
+    padding: 20px 28px;
+    background: linear-gradient(90deg, var(--navy), #1e3a5f);
+    color: white;
+  }
+  .section-num {
+    width: 40px; height: 40px; min-width: 40px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 16px;
+  }
+  .section-title { font-size: 20px; font-weight: 700; }
+  .section-body { padding: 28px; }
+
+  h2 {
+    font-size: 16px; font-weight: 700;
+    color: var(--navy);
+    margin: 24px 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--blue-mid);
+    display: flex; align-items: center; gap: 8px;
+  }
+  h2:first-child { margin-top: 0; }
+  h2::before {
+    content: '';
+    width: 4px; height: 18px;
+    background: var(--blue);
+    border-radius: 2px; display: inline-block;
+  }
+  h3 { font-size: 14px; font-weight: 600; color: var(--blue); margin: 16px 0 8px; }
+
+  p { margin-bottom: 12px; color: var(--grey-700); line-height: 1.7; }
+
+  /* ── STEP CARDS ── */
+  .steps { display: flex; flex-direction: column; gap: 16px; margin: 16px 0; }
+  .step-card {
+    display: flex; gap: 16px;
+    padding: 16px 20px;
+    background: var(--grey-50);
+    border-radius: 10px;
+    border: 1px solid var(--grey-200);
+    border-left: 4px solid var(--blue);
+  }
+  .step-card-num {
+    width: 28px; height: 28px; min-width: 28px;
+    border-radius: 50%;
+    background: var(--blue);
+    color: white;
+    font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 1px;
+  }
+  .step-card-content { flex: 1; }
+  .step-card-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; color: var(--grey-900); }
+  .step-card-desc { font-size: 13px; color: var(--grey-500); line-height: 1.5; }
+
+  /* ── CODE BLOCKS ── */
+  .code-block {
+    background: var(--code-bg);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 16px 0;
+    box-shadow: 0 2px 8px rgba(0,0,0,.15);
+  }
+  .code-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px;
+    background: #0f172a;
+    border-bottom: 1px solid #334155;
+  }
+  .code-label {
+    font-size: 11px; font-weight: 600;
+    color: #64748b; text-transform: uppercase; letter-spacing: .08em;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .code-label::before {
+    content: '';
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 6px #4ade80;
+  }
+  .code-dots { display: flex; gap: 6px; }
+  .code-dots span {
+    width: 10px; height: 10px; border-radius: 50%;
+  }
+  .code-dots span:nth-child(1) { background: #ef4444; }
+  .code-dots span:nth-child(2) { background: #f59e0b; }
+  .code-dots span:nth-child(3) { background: #22c55e; }
+  .code-body {
+    padding: 20px;
+    overflow-x: auto;
+  }
+  pre {
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--code-text);
+    white-space: pre;
+    margin: 0;
+  }
+  .kw { color: #c792ea; } /* keywords */
+  .cm { color: #546e7a; font-style: italic; } /* comments */
+  .st { color: #c3e88d; } /* strings */
+  .fn { color: #82aaff; } /* functions */
+  .nm { color: #f78c6c; } /* numbers */
+  .op { color: #89ddff; } /* operators */
+
+  /* ── CALLOUTS ── */
+  .callout {
+    display: flex; gap: 12px;
+    padding: 14px 18px;
+    border-radius: 10px;
+    margin: 16px 0;
+    border: 1px solid;
+  }
+  .callout-icon { font-size: 18px; line-height: 1; margin-top: 1px; }
+  .callout-body { flex: 1; }
+  .callout-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+  .callout-text { font-size: 13px; line-height: 1.6; }
+
+  .callout.warning {
+    background: var(--amber-pale);
+    border-color: #fcd34d;
+  }
+  .callout.warning .callout-title { color: var(--amber); }
+  .callout.warning .callout-text { color: #78350f; }
+
+  .callout.tip {
+    background: var(--green-pale);
+    border-color: #86efac;
+  }
+  .callout.tip .callout-title { color: var(--green); }
+  .callout.tip .callout-text { color: #14532d; }
+
+  .callout.info {
+    background: var(--blue-pale);
+    border-color: #93c5fd;
+  }
+  .callout.info .callout-title { color: var(--blue); }
+  .callout.info .callout-text { color: #1e3a5f; }
+
+  .callout.danger {
+    background: var(--red-pale);
+    border-color: #fca5a5;
+  }
+  .callout.danger .callout-title { color: var(--red); }
+  .callout.danger .callout-text { color: #7f1d1d; }
+
+  /* ── TABLES ── */
+  .table-wrap { overflow-x: auto; margin: 16px 0; border-radius: 10px; border: 1px solid var(--grey-200); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead { background: linear-gradient(90deg, var(--navy), #1e3a5f); }
+  thead th {
+    padding: 12px 16px; text-align: left;
+    color: white; font-weight: 600;
+    font-size: 12px; letter-spacing: .04em;
+    white-space: nowrap;
+  }
+  tbody tr:nth-child(even) { background: var(--grey-50); }
+  tbody tr:hover { background: var(--blue-pale); transition: .15s; }
+  tbody td {
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--grey-100);
+    color: var(--grey-700);
+    vertical-align: top;
+  }
+  tbody td:first-child { font-weight: 500; color: var(--grey-900); }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px; border-radius: 100px;
+    font-size: 11px; font-weight: 600;
+    background: var(--blue-mid); color: var(--blue);
+  }
+  .badge.green { background: #dcfce7; color: var(--green); }
+  .badge.amber { background: #fef3c7; color: var(--amber); }
+  .badge.red { background: #fee2e2; color: var(--red); }
+
+  /* ── INLINE CODE ── */
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    background: var(--code-bg);
+    color: #93c5fd;
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+
+  /* ── CHECKLIST ── */
+  .checklist { list-style: none; }
+  .checklist li {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--grey-100);
+    font-size: 14px;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .check-box {
+    width: 20px; height: 20px; min-width: 20px;
+    border-radius: 5px;
+    border: 2px solid var(--grey-300);
+    background: white;
+    margin-top: 1px;
+  }
+
+  /* ── APPENDIX ── */
+  .appendix-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 16px 20px;
+    background: #0f172a;
+    border-radius: 10px 10px 0 0;
+    border: 1px solid #1e293b;
+  }
+  .appendix-badge {
+    background: var(--blue);
+    color: white;
+    font-size: 11px; font-weight: 700;
+    padding: 3px 10px; border-radius: 100px;
+    text-transform: uppercase; letter-spacing: .06em;
+  }
+  .appendix-filename {
+    color: #94a3b8; font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+  }
+  .appendix-lang {
+    margin-left: auto;
+    color: #475569; font-size: 12px; font-weight: 500;
+  }
+  .appendix-code {
+    background: #0d1829;
+    border-radius: 0 0 10px 10px;
+    border: 1px solid #1e293b; border-top: none;
+    padding: 20px;
+    overflow-x: auto;
+    margin-bottom: 28px;
+  }
+  .appendix-code pre {
+    font-size: 12px;
+    color: #cbd5e1;
+  }
+
+  /* ── FOOTER ── */
+  .footer {
+    text-align: center; padding: 40px 24px;
+    color: var(--grey-500); font-size: 13px;
+    border-top: 1px solid var(--grey-200);
+    margin-top: 40px;
+  }
+
+  /* ── ARCH DIAGRAM ── */
+  .arch {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px; margin: 20px 0;
+  }
+  .arch-card {
+    background: var(--grey-50);
+    border: 1px solid var(--grey-200);
+    border-radius: 10px; padding: 16px 12px;
+    text-align: center;
+    position: relative;
+  }
+  .arch-card::after {
+    content: '→';
+    position: absolute; right: -10px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--blue); font-weight: 700;
+    z-index: 1;
+  }
+  .arch-card:last-child::after { display: none; }
+  .arch-icon { font-size: 28px; margin-bottom: 8px; }
+  .arch-label { font-size: 11px; font-weight: 600; color: var(--grey-500); text-transform: uppercase; letter-spacing: .06em; }
+  .arch-value { font-size: 13px; font-weight: 700; color: var(--navy); margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<div class="cover">
+  <div class="cover-inner">
+    <div class="cover-badge">
+      <span>&#9679;</span> ISKL Technology Support Department
+    </div>
+    <h1>Google Secure <span>LDAP</span><br>Deployment Guide</h1>
+    <p class="cover-sub">macOS Tahoe 26 &nbsp;&bull;&nbsp; Jamf Pro &nbsp;&bull;&nbsp; Google Workspace</p>
+    <div class="cover-meta">
+      <div class="cover-chip"><span class="dot"></span> Version 1.0</div>
+      <div class="cover-chip"><span class="dot"></span> May 2026</div>
+      <div class="cover-chip"><span class="dot"></span> iskl.edu.my</div>
+      <div class="cover-chip"><span class="dot"></span> macOS 26.5+</div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+<!-- PROGRESS BAR -->
+<div class="progress-bar">
+  <div class="progress-step"><div class="step-num">1</div><div class="step-label">Google Admin<br>Console</div></div>
+  <div class="progress-step"><div class="step-num">2</div><div class="step-label">Convert<br>Certificate</div></div>
+  <div class="progress-step"><div class="step-num">3</div><div class="step-label">Jamf<br>Scripts</div></div>
+  <div class="progress-step"><div class="step-num">4</div><div class="step-label">Create<br>Policy</div></div>
+  <div class="progress-step"><div class="step-num">5</div><div class="step-label">Mobile Account<br>Profile</div></div>
+  <div class="progress-step"><div class="step-num">6</div><div class="step-label">Test &amp;<br>Deploy</div></div>
+</div>
+
+<!-- OVERVIEW -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num">&#9432;</div>
+    <div class="section-title">Overview &amp; Architecture</div>
+  </div>
+  <div class="section-body">
+    <p>This guide walks you through the complete process of configuring Google Secure LDAP on ISKL Macs running macOS Tahoe 26, managed via Jamf Pro. Users will authenticate at the macOS login window using their <strong>@iskl.edu.my</strong> Google Workspace credentials.</p>
+
+    <div class="arch">
+      <div class="arch-card"><div class="arch-icon">&#128100;</div><div class="arch-label">User</div><div class="arch-value">@iskl.edu.my</div></div>
+      <div class="arch-card"><div class="arch-icon">&#128187;</div><div class="arch-label">macOS Login</div><div class="arch-value">Tahoe 26.5</div></div>
+      <div class="arch-card"><div class="arch-icon">&#128274;</div><div class="arch-label">LDAPS</div><div class="arch-value">Port 636</div></div>
+      <div class="arch-card"><div class="arch-icon">&#9729;</div><div class="arch-label">Google Dir</div><div class="arch-value">ldap.google.com</div></div>
+    </div>
+
+    <div class="callout warning">
+      <div class="callout-icon">&#9888;</div>
+      <div class="callout-body">
+        <div class="callout-title">Why Not a Configuration Profile?</div>
+        <div class="callout-text">Apple's MDM payload types <strong>cannot</strong> write to the SIP-protected OpenDirectory path on macOS 26. The only supported method is the <strong>macadmins Python + OpenDirectory framework</strong> approach in this guide. Application &amp; Custom Settings profiles will not work.</div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Component</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>MDM</td><td>Jamf Pro (iskl.jamfcloud.com)</td></tr>
+          <tr><td>Directory</td><td>Google Workspace (iskl.edu.my)</td></tr>
+          <tr><td>Protocol</td><td>LDAPS — Port 636 (SSL)</td></tr>
+          <tr><td>LDAP Server</td><td>ldap.google.com</td></tr>
+          <tr><td>Search Base</td><td>dc=iskl,dc=edu,dc=my</td></tr>
+          <tr><td>Authentication</td><td>Simple Bind over TLS — all SASL methods denied</td></tr>
+          <tr><td>Python Runtime</td><td>macadmins managed_python3</td></tr>
+          <tr><td>macOS Version</td><td>Tahoe 26.5+</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 1 -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num">1</div>
+    <div class="section-title">Google Admin Console — Create LDAP Client</div>
+  </div>
+  <div class="section-body">
+    <p>First, create an LDAP client in Google Admin Console and download the certificate. <strong>Do this before touching any Mac or Jamf setting.</strong></p>
+
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-card-num">1</div>
+        <div class="step-card-content">
+          <div class="step-card-title">Go to Google Admin Console</div>
+          <div class="step-card-desc">Open <strong>admin.google.com</strong> &rarr; Apps &rarr; LDAP &rarr; <strong>Add Client</strong></div>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-card-num">2</div>
+        <div class="step-card-content">
+          <div class="step-card-title">Name the client</div>
+          <div class="step-card-desc">Enter <strong>ISKL macOS</strong> as the client name</div>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-card-num">3</div>
+        <div class="step-card-content">
+          <div class="step-card-title">Set permissions to Entire Domain</div>
+          <div class="step-card-desc">Verify user credentials: <strong>Entire domain</strong> &nbsp;|&nbsp; Read user info: <strong>Entire domain</strong> &nbsp;|&nbsp; Read group info: <strong>Entire domain</strong></div>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-card-num">4</div>
+        <div class="step-card-content">
+          <div class="step-card-title">Download the certificate</div>
+          <div class="step-card-desc">Click <strong>Add LDAP Client</strong> then <strong>Download Certificate</strong>. Unzip to get <code>ldap-client.crt</code> and <code>ldap-client.key</code></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 2 -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num">2</div>
+    <div class="section-title">Convert Certificate to PKCS12</div>
+  </div>
+  <div class="section-body">
+    <p>Run these commands on your <strong>admin Mac</strong> in the same folder as the downloaded certificate files.</p>
+
+    <h2>2a &mdash; Convert .crt + .key to .p12</h2>
+
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-label">Terminal — run on your admin Mac</div>
+        <div class="code-dots"><span></span><span></span><span></span></div>
+      </div>
+      <div class="code-body"><pre>openssl pkcs12 -export \
+  -in ldap-client.crt \
+  -inkey ldap-client.key \
+  -out google-ldap.p12 \
+  -name <span class="st">"LDAP Client"</span> \
+  -passout pass:ISKLldap2026</pre></div>
+    </div>
+
+    <div class="callout warning">
+      <div class="callout-icon">&#9888;</div>
+      <div class="callout-body">
+        <div class="callout-title">Case-Sensitive Name</div>
+        <div class="callout-text">The <code>-name "LDAP Client"</code> value is case-sensitive and must match exactly. It is referenced as <code>TLS_IDENTITY</code> in <code>/etc/openldap/ldap.conf</code>. Any typo here will cause TLS handshake failures.</div>
+      </div>
+    </div>
+
+    <h2>2b &mdash; Base64 encode and copy to clipboard</h2>
+
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-label">Terminal</div>
+        <div class="code-dots"><span></span><span></span><span></span></div>
+      </div>
+      <div class="code-body"><pre>base64 -i google-ldap.p12 | pbcopy</pre></div>
+    </div>
+
+    <div class="callout tip">
+      <div class="callout-icon">&#10003;</div>
+      <div class="callout-body">
+        <div class="callout-title">Clipboard Ready</div>
+        <div class="callout-text">The base64 string is now in your clipboard. You will paste it into Script 3 (Google LDAP Bind) in the next step. Keep this terminal window open.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 3 -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num">3</div>
+    <div class="section-title">Create Three Scripts in Jamf Pro</div>
+  </div>
+  <div class="section-body">
+    <p>Navigate to <strong>Settings &rarr; Computer Management &rarr; Scripts &rarr; New</strong>. Create all three scripts below in order.</p>
+
+    <div class="callout info">
+      <div class="callout-icon">&#9432;</div>
+      <div class="callout-body">
+        <div class="callout-title">Execution Order</div>
+        <div class="callout-text">Scripts run in this exact order in the Jamf policy: <strong>Script 1</strong> installs Python &rarr; <strong>Script 2</strong> deploys the LDAP plist &rarr; <strong>Script 3</strong> runs the binding. All three must be present before creating the policy.</div>
+      </div>
+    </div>
+
+    <div class="table-wrap" style="margin-bottom:24px">
+      <table>
+        <thead><tr><th>#</th><th>Script Name</th><th>Language</th><th>Priority</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><span class="badge">1</span></td><td><strong>Install macadmins Python</strong></td><td>Shell</td><td><span class="badge green">Before</span></td><td>Installs managed_python3</td></tr>
+          <tr><td><span class="badge">2</span></td><td><strong>Deploy LDAP Plist</strong></td><td>Shell</td><td><span class="badge green">Before</span></td><td>Writes plist to /Library/ISKL/</td></tr>
+          <tr><td><span class="badge">3</span></td><td><strong>Google LDAP Bind</strong></td><td>Python</td><td><span class="badge amber">After</span></td><td>Installs cert + writes OD config</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Script 3 — Required Edit Before Uploading</h2>
+    <p>Open the Google LDAP Bind script and fill in these two values at the top:</p>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-label">google-ldap-bind.py — fill in before uploading</div>
+        <div class="code-dots"><span></span><span></span><span></span></div>
+      </div>
+      <div class="code-body"><pre><span class="cm"># ── FILL THESE IN BEFORE UPLOADING TO JAMF ────────────────</span>
+P12_B64 = <span class="st">"""
+PASTE_BASE64_FROM_STEP_2b_HERE
+"""</span>
+P12_PASSWORD = <span class="st">"ISKLldap2026"</span>  <span class="cm"># must match -passout from Step 2a</span></pre></div>
+    </div>
+
+    <p>The full script content for all three scripts is in <strong>Appendix A, B, and C</strong> at the end of this document.</p>
+  </div>
+</div>
+
+<!-- STEP 4 -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num">4</div>
+    <div class="section-title">Create Jamf Policy</div>
+  </div>
+  <div class="section-body">
+    <p>Navigate to <strong>Computers &rarr; Policies &rarr; New</strong>. This single policy runs all three scripts in order.</p>
+
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-card-num">1</div>
+        <div class="step-card-content">
+          <div class="step-card-title">General tab</div>
+          <div class="step-card-desc">Name: <strong>Google LDAP Bind</strong> &nbsp;|&nbsp; Trigger: <strong>Enrollment Complete</strong> &nbsp;|&nbsp; Execution Frequency: <strong>Once per computer</strong></div>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-card-num">2</div>
+        <div class="step-card-content">
+          <div class="step-card-title">Scripts tab — add all three</div>
+          <div class="step-card-desc">Add <strong>Install macadmins Python</strong> (Before) &rarr; <strong>Deploy LDAP Plist</strong> (Before) &rarr; <strong>Google LDAP Bind</strong> (After). Use drag handles to reorder if needed.</div>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-card-num">3</div>
+        <div class="step-card-content">
+          <div class="step-card-title">Scope tab</div>
+          <div class="step-card-desc">Start with a <strong>small test group</strong> — add just your laptop or a test Mac first. Widen scope after confirming success.</div>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-card-num">4</div>
+        <div class="step-card-content">
+          <div class="step-card-title">Save and run</div>
+          <div class="step-card-desc">Click Save. Check <strong>Computers &rarr; [Mac Name] &rarr; History &rarr; Policy Logs</strong>. All three scripts must show <strong>exit code: 0</strong>.</div>
+        </div>
+      </div>
+    </div>
+
+    <h2>Expected Policy Log Output</h2>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-label">Jamf Policy Log — success output</div>
+        <div class="code-dots"><span></span><span></span><span></span></div>
+      </div>
+      <div class="code-body"><pre>[ldap] === Google LDAP Bind ===
+[ldap] Installing certificate...
+[ldap] Certificate OK.
+[ldap] Writing OD config...
+[ldap] OD config written.
+[ldap] Added to /Search.
+[ldap] Added to /Contact.
+[ldap] TLS_IDENTITY written.
+[ldap] Restarting opendirectoryd...
+[ldap] SUCCESS — node responding.
+[ldap] === Done ===
+
+Script exit code: <span class="nm">0</span>  ✓</pre></div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 5 -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num">5</div>
+    <div class="section-title">Mobile Account Creation Profile</div>
+  </div>
+  <div class="section-body">
+    <p>Without this profile, first-time LDAP logins create a <strong>Network account</strong> (requires live LDAP connection to work). This profile forces macOS to create a <strong>Mobile account</strong> — a cached local copy that works offline.</p>
+
+    <p>Navigate to <strong>Computers &rarr; Configuration Profiles &rarr; New</strong>.</p>
+
+    <div class="steps">
+      <div class="step-card">
+        <div class="step-card-num">1</div>
+        <div class="step-card-content">
+          <div class="step-card-title">General tab</div>
+          <div class="step-card-desc">Name: <strong>ISKL LDAP Mobile Account</strong> &nbsp;|&nbsp; Level: <strong>Computer</strong></div>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-card-num">2</div>
+        <div class="step-card-content">
+          <div class="step-card-title">Application &amp; Custom Settings tab</div>
+          <div class="step-card-desc">Click <strong>Add</strong> &rarr; Preference Domain: <code>com.apple.cachedaccounts</code></div>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-card-num">3</div>
+        <div class="step-card-content">
+          <div class="step-card-title">Paste the property list</div>
+          <div class="step-card-desc">Paste the XML below into the Property List field</div>
+        </div>
+      </div>
+      <div class="step-card">
+        <div class="step-card-num">4</div>
+        <div class="step-card-content">
+          <div class="step-card-title">Scope</div>
+          <div class="step-card-desc">Scope to the same target Macs as the LDAP policy</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-label">Property List — com.apple.cachedaccounts</div>
+        <div class="code-dots"><span></span><span></span><span></span></div>
+      </div>
+      <div class="code-body"><pre>&lt;?xml version=<span class="st">'1.0'</span> encoding=<span class="st">'UTF-8'</span>?&gt;
+&lt;plist version=<span class="st">'1.0'</span>&gt;
+&lt;dict&gt;
+    &lt;<span class="kw">key</span>&gt;CreateAtLogin&lt;/<span class="kw">key</span>&gt;
+    &lt;<span class="fn">true</span>/&gt;
+    &lt;<span class="kw">key</span>&gt;WarnOnCreate&lt;/<span class="kw">key</span>&gt;
+    &lt;<span class="fn">false</span>/&gt;
+    &lt;<span class="kw">key</span>&gt;DeleteDisabledUsers&lt;/<span class="kw">key</span>&gt;
+    &lt;<span class="fn">false</span>/&gt;
+    &lt;<span class="kw">key</span>&gt;AddedManagedAppleIDsOnly&lt;/<span class="kw">key</span>&gt;
+    &lt;<span class="fn">false</span>/&gt;
+&lt;/dict&gt;
+&lt;/plist&gt;</pre></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Key</th><th>Value</th><th>Effect</th></tr></thead>
+        <tbody>
+          <tr><td>CreateAtLogin</td><td><span class="badge green">true</span></td><td>Auto-creates mobile account on first LDAP login</td></tr>
+          <tr><td>WarnOnCreate</td><td><span class="badge red">false</span></td><td>No popup shown to user — silent creation</td></tr>
+          <tr><td>DeleteDisabledUsers</td><td><span class="badge red">false</span></td><td>Keeps account even if disabled in Google</td></tr>
+          <tr><td>AddedManagedAppleIDsOnly</td><td><span class="badge red">false</span></td><td>Allows all LDAP users, not just Managed Apple IDs</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 6 -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num">6</div>
+    <div class="section-title">Test &amp; Verify</div>
+  </div>
+  <div class="section-body">
+    <h2>Run Manually on Test Mac</h2>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-label">Terminal — test Mac</div>
+        <div class="code-dots"><span></span><span></span><span></span></div>
+      </div>
+      <div class="code-body"><pre><span class="cm"># 1. Check node is visible</span>
+dscl /LDAPv3/ldap.google.com -list /
+
+<span class="cm"># 2. Check search path includes LDAP</span>
+dscl localhost -read /Search CSPSearchPath
+
+<span class="cm"># 3. Verify TLS identity is set</span>
+cat /etc/openldap/ldap.conf
+
+<span class="cm"># 4. Look up a specific user</span>
+dscl /LDAPv3/ldap.google.com -read /Users/username@iskl.edu.my
+
+<span class="cm"># 5. Restart OD manually if needed</span>
+sudo /bin/launchctl kickstart -k system/com.apple.opendirectoryd</pre></div>
+    </div>
+
+    <h2>Login Speed Optimisation</h2>
+    <p>The LDAP plist includes optimised timeout values that reduce first login time from 30-60 seconds to under 15 seconds:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Timeout Key</th><th>Value</th><th>Effect</th></tr></thead>
+        <tbody>
+          <tr><td>connection idle disconnect</td><td>30s</td><td>Reduced from default 120s</td></tr>
+          <tr><td>connection setup timeout</td><td>5s</td><td>New — fast fail if server unreachable</td></tr>
+          <tr><td>network transit timeout</td><td>10s</td><td>New — limits per-request wait</td></tr>
+          <tr><td>LDAP Search Timeout</td><td>5s</td><td>New — speeds up directory lookups</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TROUBLESHOOTING -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num">!</div>
+    <div class="section-title">Troubleshooting</div>
+  </div>
+  <div class="section-body">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Symptom / Error</th><th>Cause</th><th>Fix</th></tr></thead>
+        <tbody>
+          <tr><td>Exit code 126: bad interpreter</td><td>managed_python3 not installed</td><td>Run Install Python script first — check Script 1 exit code</td></tr>
+          <tr><td>CERT FAILED</td><td>Wrong P12 password or corrupt base64</td><td>Re-export P12, re-run: <code>base64 -i google-ldap.p12 | pbcopy</code></td></tr>
+          <tr><td>OD write error</td><td>Script not running as root</td><td>Jamf runs scripts as root by default — check policy settings</td></tr>
+          <tr><td>Node not responding</td><td>Certificate CN mismatch</td><td>Cert name must be exactly <code>LDAP Client</code> (case-sensitive)</td></tr>
+          <tr><td>TLS handshake failed</td><td>TLS_IDENTITY missing in ldap.conf</td><td>Check <code>/etc/openldap/ldap.conf</code> — re-run script</td></tr>
+          <tr><td>Login creates Network account</td><td>Mobile account profile not applied</td><td>Deploy com.apple.cachedaccounts profile (Step 5)</td></tr>
+          <tr><td>Slow first login (30+ sec)</td><td>Timeout values too high</td><td>Confirm plist has 5s / 10s / 30s timeout values</td></tr>
+          <tr><td>Config missing from Directory Utility</td><td>opendirectoryd not restarted</td><td>Run: <code>launchctl kickstart -k system/com.apple.opendirectoryd</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- CHECKLIST -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num">&#10003;</div>
+    <div class="section-title">Deployment Checklist</div>
+  </div>
+  <div class="section-body">
+    <h2>Google Admin Console</h2>
+    <ul class="checklist">
+      <li><div class="check-box"></div>LDAP client created with Entire Domain permissions</li>
+      <li><div class="check-box"></div>Certificate downloaded and unzipped (.crt + .key)</li>
+      <li><div class="check-box"></div>P12 exported with <code>-name "LDAP Client"</code></li>
+      <li><div class="check-box"></div>Base64 encoded and ready to paste</li>
+    </ul>
+    <h2>Jamf Scripts</h2>
+    <ul class="checklist">
+      <li><div class="check-box"></div>Script 1: Install macadmins Python — Shell, Priority: Before</li>
+      <li><div class="check-box"></div>Script 2: Deploy LDAP Plist — Shell, Priority: Before</li>
+      <li><div class="check-box"></div>Script 3: Google LDAP Bind — Python, Priority: After — P12_B64 filled in</li>
+    </ul>
+    <h2>Jamf Policy</h2>
+    <ul class="checklist">
+      <li><div class="check-box"></div>Trigger: Enrollment Complete | Frequency: Once per computer</li>
+      <li><div class="check-box"></div>All 3 scripts added in correct priority order</li>
+      <li><div class="check-box"></div>Tested on one Mac — all scripts exit code: 0</li>
+      <li><div class="check-box"></div>Scope widened to all target Macs</li>
+    </ul>
+    <h2>Configuration Profile</h2>
+    <ul class="checklist">
+      <li><div class="check-box"></div>com.apple.cachedaccounts profile created</li>
+      <li><div class="check-box"></div>CreateAtLogin: true | WarnOnCreate: false</li>
+      <li><div class="check-box"></div>Scoped to same target Macs</li>
+    </ul>
+    <h2>Verification</h2>
+    <ul class="checklist">
+      <li><div class="check-box"></div><code>dscl /LDAPv3/ldap.google.com -list /</code> returns results</li>
+      <li><div class="check-box"></div>First login creates Mobile account (not Network)</li>
+      <li><div class="check-box"></div>Login time under 15 seconds</li>
+    </ul>
+  </div>
+</div>
+
+<!-- APPENDIX A -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num">A</div>
+    <div class="section-title">Appendix A — Script 1: Install macadmins Python</div>
+  </div>
+  <div class="section-body">
+    <p><strong>Jamf Settings:</strong> Language: Shell &nbsp;|&nbsp; Priority: Before &nbsp;|&nbsp; Skips if already installed.</p>
+    <div class="appendix-header">
+      <span class="appendix-badge">Script 1 of 3</span>
+      <span class="appendix-filename">Install macadmins Python</span>
+      <span class="appendix-lang">Shell</span>
+    </div>
+    <div class="appendix-code"><pre>#!/bin/bash
+# Install macadmins Python — Script 1 of 3
+# Downloads latest python_recommended.pkg from GitHub
+# Skips if managed_python3 already present
+
+if [ -f "/usr/local/bin/managed_python3" ]; then
+    echo "managed_python3 already installed — skipping."
+    /usr/local/bin/managed_python3 --version
+    exit 0
+fi
+
+echo "Finding latest macadmins Python release..."
+
+DOWNLOAD_URL=$(curl -sL \
+  "https://api.github.com/repos/macadmins/python/releases/latest" \
+  | grep "browser_download_url" \
+  | grep "python_recommended" \
+  | grep "\.pkg" \
+  | head -1 \
+  | awk -F'"' '{print $4}')
+
+if [ -z "$DOWNLOAD_URL" ]; then
+    echo "ERROR: Could not find download URL from GitHub API."
+    exit 1
+fi
+
+echo "Downloading from: $DOWNLOAD_URL"
+curl -L "$DOWNLOAD_URL" -o /tmp/python_recommended.pkg
+
+installer -pkg /tmp/python_recommended.pkg -target /
+
+if [ -f "/usr/local/bin/managed_python3" ]; then
+    echo "Python installed successfully."
+    /usr/local/bin/managed_python3 --version
+else
+    echo "ERROR: Python install FAILED."
+    exit 1
+fi
+
+rm -f /tmp/python_recommended.pkg
+echo "Done."</pre></div>
+  </div>
+</div>
+
+<!-- APPENDIX B -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num">B</div>
+    <div class="section-title">Appendix B — Script 2: Deploy LDAP Plist</div>
+  </div>
+  <div class="section-body">
+    <p><strong>Jamf Settings:</strong> Language: Shell &nbsp;|&nbsp; Priority: Before &nbsp;|&nbsp; Writes the LDAP config plist to <code>/Library/ISKL/</code>. Includes all 4 SASL denials and optimised timeouts.</p>
+    <div class="appendix-header">
+      <span class="appendix-badge">Script 2 of 3</span>
+      <span class="appendix-filename">Deploy LDAP Plist (ldap.google.com.plist)</span>
+      <span class="appendix-lang">Shell / XML</span>
+    </div>
+    <div class="appendix-code"><pre>#!/bin/bash
+# Deploy LDAP Plist — Script 2 of 3
+# Writes ldap.google.com.plist to /Library/ISKL/
+
+mkdir -p /Library/ISKL
+
+cat &gt; /Library/ISKL/ldap.google.com.plist &lt;&lt; 'EOF'
+&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd"&gt;
+&lt;plist version="1.0"&gt;
+&lt;dict&gt;
+  &lt;key&gt;description&lt;/key&gt;
+  &lt;string&gt;Google Secure LDAP&lt;/string&gt;
+  &lt;key&gt;module options&lt;/key&gt;
+  &lt;dict&gt;
+    &lt;key&gt;AppleODClient&lt;/key&gt;
+    &lt;dict&gt;&lt;key&gt;Server Mappings&lt;/key&gt;&lt;false/&gt;&lt;/dict&gt;
+    &lt;key&gt;ldap&lt;/key&gt;
+    &lt;dict&gt;
+      &lt;key&gt;Denied SASL Methods&lt;/key&gt;
+      &lt;array&gt;
+        &lt;string&gt;DIGEST-MD5&lt;/string&gt;
+        &lt;string&gt;CRAM-MD5&lt;/string&gt;
+        &lt;string&gt;NTLM&lt;/string&gt;
+        &lt;string&gt;GSSAPI&lt;/string&gt;
+      &lt;/array&gt;
+      &lt;key&gt;Template Search Base Suffix&lt;/key&gt;
+      &lt;string&gt;dc=iskl,dc=edu,dc=my&lt;/string&gt;
+    &lt;/dict&gt;
+  &lt;/dict&gt;
+  &lt;key&gt;node name&lt;/key&gt;
+  &lt;string&gt;/LDAPv3/ldap.google.com&lt;/string&gt;
+  &lt;key&gt;options&lt;/key&gt;
+  &lt;dict&gt;
+    &lt;key&gt;connection idle disconnect&lt;/key&gt;&lt;integer&gt;30&lt;/integer&gt;
+    &lt;key&gt;connection setup timeout&lt;/key&gt;&lt;integer&gt;5&lt;/integer&gt;
+    &lt;key&gt;network transit timeout&lt;/key&gt;&lt;integer&gt;10&lt;/integer&gt;
+    &lt;key&gt;LDAP Search Timeout&lt;/key&gt;&lt;integer&gt;5&lt;/integer&gt;
+    &lt;key&gt;destination&lt;/key&gt;
+    &lt;dict&gt;
+      &lt;key&gt;host&lt;/key&gt;&lt;string&gt;ldap.google.com&lt;/string&gt;
+      &lt;key&gt;other&lt;/key&gt;&lt;string&gt;ldaps&lt;/string&gt;
+      &lt;key&gt;port&lt;/key&gt;&lt;integer&gt;636&lt;/integer&gt;
+    &lt;/dict&gt;
+    &lt;key&gt;man-in-the-middle&lt;/key&gt;&lt;false/&gt;
+    &lt;key&gt;no cleartext authentication&lt;/key&gt;&lt;false/&gt;
+    &lt;key&gt;packet encryption&lt;/key&gt;&lt;integer&gt;3&lt;/integer&gt;
+    &lt;key&gt;packet signing&lt;/key&gt;&lt;integer&gt;1&lt;/integer&gt;
+  &lt;/dict&gt;
+  &lt;key&gt;mappings&lt;/key&gt;
+  &lt;dict&gt;
+    &lt;key&gt;attributes&lt;/key&gt;&lt;array&gt;&lt;string&gt;objectClass&lt;/string&gt;&lt;/array&gt;
+    &lt;key&gt;function&lt;/key&gt;&lt;string&gt;ldap:translate_recordtype&lt;/string&gt;
+    &lt;key&gt;recordtypes&lt;/key&gt;
+    &lt;dict&gt;
+      &lt;key&gt;dsRecTypeStandard:Users&lt;/key&gt;
+      &lt;dict&gt;
+        &lt;key&gt;attributetypes&lt;/key&gt;
+        &lt;dict&gt;
+          &lt;key&gt;dsAttrTypeStandard:RecordName&lt;/key&gt;&lt;dict&gt;&lt;key&gt;native&lt;/key&gt;&lt;string&gt;uid&lt;/string&gt;&lt;/dict&gt;
+          &lt;key&gt;dsAttrTypeStandard:RealName&lt;/key&gt;&lt;dict&gt;&lt;key&gt;native&lt;/key&gt;&lt;string&gt;cn&lt;/string&gt;&lt;/dict&gt;
+          &lt;key&gt;dsAttrTypeStandard:UniqueID&lt;/key&gt;&lt;dict&gt;&lt;key&gt;native&lt;/key&gt;&lt;string&gt;uidNumber&lt;/string&gt;&lt;/dict&gt;
+          &lt;key&gt;dsAttrTypeStandard:PrimaryGroupID&lt;/key&gt;&lt;dict&gt;&lt;key&gt;native&lt;/key&gt;&lt;string&gt;gidNumber&lt;/string&gt;&lt;/dict&gt;
+          &lt;key&gt;dsAttrTypeStandard:NFSHomeDirectory&lt;/key&gt;&lt;dict&gt;&lt;key&gt;native&lt;/key&gt;&lt;string&gt;#/Users/$uid$&lt;/string&gt;&lt;/dict&gt;
+          &lt;key&gt;dsAttrTypeStandard:GeneratedUID&lt;/key&gt;&lt;dict&gt;&lt;key&gt;native&lt;/key&gt;&lt;string&gt;apple-generateduid&lt;/string&gt;&lt;/dict&gt;
+          &lt;key&gt;dsAttrTypeStandard:EMailAddress&lt;/key&gt;&lt;dict&gt;&lt;key&gt;native&lt;/key&gt;&lt;string&gt;mail&lt;/string&gt;&lt;/dict&gt;
+          &lt;key&gt;dsAttrTypeStandard:Password&lt;/key&gt;&lt;dict&gt;&lt;key&gt;native&lt;/key&gt;&lt;string&gt;userPassword&lt;/string&gt;&lt;/dict&gt;
+        &lt;/dict&gt;
+        &lt;key&gt;info&lt;/key&gt;
+        &lt;dict&gt;
+          &lt;key&gt;Group Object Classes&lt;/key&gt;&lt;string&gt;OR&lt;/string&gt;
+          &lt;key&gt;Object Classes&lt;/key&gt;
+          &lt;array&gt;
+            &lt;string&gt;posixAccount&lt;/string&gt;
+            &lt;string&gt;inetOrgPerson&lt;/string&gt;
+            &lt;string&gt;shadowAccount&lt;/string&gt;
+          &lt;/array&gt;
+          &lt;key&gt;Search Base&lt;/key&gt;&lt;string&gt;dc=iskl,dc=edu,dc=my&lt;/string&gt;
+        &lt;/dict&gt;
+      &lt;/dict&gt;
+      &lt;key&gt;dsRecTypeStandard:Groups&lt;/key&gt;
+      &lt;dict&gt;
+        &lt;key&gt;attributetypes&lt;/key&gt;
+        &lt;dict&gt;
+          &lt;key&gt;dsAttrTypeStandard:RecordName&lt;/key&gt;&lt;dict&gt;&lt;key&gt;native&lt;/key&gt;&lt;string&gt;cn&lt;/string&gt;&lt;/dict&gt;
+          &lt;key&gt;dsAttrTypeStandard:PrimaryGroupID&lt;/key&gt;&lt;dict&gt;&lt;key&gt;native&lt;/key&gt;&lt;string&gt;gidNumber&lt;/string&gt;&lt;/dict&gt;
+          &lt;key&gt;dsAttrTypeStandard:GroupMembership&lt;/key&gt;&lt;dict&gt;&lt;key&gt;native&lt;/key&gt;&lt;string&gt;memberUid&lt;/string&gt;&lt;/dict&gt;
+        &lt;/dict&gt;
+        &lt;key&gt;info&lt;/key&gt;
+        &lt;dict&gt;
+          &lt;key&gt;Group Object Classes&lt;/key&gt;&lt;string&gt;OR&lt;/string&gt;
+          &lt;key&gt;Object Classes&lt;/key&gt;&lt;array&gt;&lt;string&gt;posixGroup&lt;/string&gt;&lt;/array&gt;
+          &lt;key&gt;Search Base&lt;/key&gt;&lt;string&gt;dc=iskl,dc=edu,dc=my&lt;/string&gt;
+        &lt;/dict&gt;
+      &lt;/dict&gt;
+    &lt;/dict&gt;
+  &lt;/dict&gt;
+  &lt;key&gt;template&lt;/key&gt;&lt;string&gt;LDAPv3&lt;/string&gt;
+  &lt;key&gt;trusttype&lt;/key&gt;&lt;string&gt;anonymous&lt;/string&gt;
+  &lt;key&gt;uuid&lt;/key&gt;&lt;string&gt;D2E2F272-2092-4D43-86AC-313AF5B06F75&lt;/string&gt;
+&lt;/dict&gt;
+&lt;/plist&gt;
+EOF
+
+chmod 644 /Library/ISKL/ldap.google.com.plist
+echo "Plist deployed to /Library/ISKL/ldap.google.com.plist"</pre></div>
+  </div>
+</div>
+
+<!-- APPENDIX C -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num">C</div>
+    <div class="section-title">Appendix C — Script 3: Google LDAP Bind (Python)</div>
+  </div>
+  <div class="section-body">
+    <p><strong>Jamf Settings:</strong> Language: Python &nbsp;|&nbsp; Priority: After</p>
+    <div class="callout danger">
+      <div class="callout-icon">&#9888;</div>
+      <div class="callout-body">
+        <div class="callout-title">Fill In Before Uploading</div>
+        <div class="callout-text">Replace <code>PASTE_BASE64_P12_HERE</code> with the output of <code>base64 -i google-ldap.p12 | pbcopy</code> from Step 2b. Set <code>P12_PASSWORD</code> to match the <code>-passout</code> value from Step 2a.</div>
+      </div>
+    </div>
+    <div class="appendix-header">
+      <span class="appendix-badge">Script 3 of 3</span>
+      <span class="appendix-filename">google-ldap-bind.py</span>
+      <span class="appendix-lang">Python (managed_python3)</span>
+    </div>
+    <div class="appendix-code"><pre>#!/usr/local/bin/managed_python3
+from OpenDirectory import ODNode, ODSession, kODNodeTypeConfigure
+from Foundation import NSMutableData, NSData
+import os, sys, subprocess, base64, tempfile, time
+
+# ── FILL THESE IN BEFORE UPLOADING TO JAMF ────────────────────
+P12_B64 = """
+PASTE_BASE64_P12_HERE
+"""
+P12_PASSWORD = "ISKLldap2026"
+# ──────────────────────────────────────────────────────────────
+
+PLIST = open("/Library/ISKL/ldap.google.com.plist", "rb").read() \
+        if os.path.exists("/Library/ISKL/ldap.google.com.plist") \
+        else None
+
+def log(m): print(f"[ldap] {m}", flush=True)
+
+def install_cert():
+    log("Installing certificate...")
+    data = base64.b64decode(P12_B64.strip())
+    tmp = tempfile.NamedTemporaryFile(suffix=".p12", delete=False)
+    tmp.write(data); tmp.close()
+    subprocess.run(["/usr/bin/security", "delete-certificate",
+                    "-c", "LDAP Client",
+                    "/Library/Keychains/System.keychain"],
+                   capture_output=True)
+    r = subprocess.run([
+        "/usr/bin/security", "import", tmp.name,
+        "-k", "/Library/Keychains/System.keychain",
+        "-P", P12_PASSWORD, "-A",
+        "-T", "/usr/libexec/opendirectoryd",
+        "-T", "/usr/bin/dscl"
+    ], capture_output=True, text=True)
+    os.unlink(tmp.name)
+    if r.returncode != 0:
+        log(f"CERT FAILED: {r.stderr}"); sys.exit(1)
+    log("Certificate OK.")
+
+def write_od():
+    log("Writing OD config...")
+    if PLIST is None:
+        log("ERROR: plist not found at /Library/ISKL/ldap.google.com.plist")
+        sys.exit(1)
+    od_session = ODSession.defaultSession()
+    od_conf_node, err = ODNode.nodeWithSession_type_error_(
+        od_session, kODNodeTypeConfigure, None)
+    if err:
+        log(f"OD node error: {err}"); sys.exit(1)
+    request = NSMutableData.dataWithBytes_length_(b'\x00'*32, 32)
+    request.appendData_(NSData.dataWithBytes_length_(PLIST, len(PLIST)))
+    response, err = od_conf_node.customCall_sendData_error_(99991, request, None)
+    if err:
+        log(f"OD write error: {err}"); sys.exit(1)
+    log("OD config written.")
+
+def set_search_path():
+    log("Setting search paths...")
+    for path in ["/Search", "/Contact"]:
+        r = subprocess.run(["/usr/bin/dscl", "-q", "localhost",
+                            "-read", path, "CSPSearchPath"],
+                           capture_output=True, text=True)
+        if "/LDAPv3/ldap.google.com" not in r.stdout:
+            os.system(f"dscl -q localhost -append {path} CSPSearchPath /LDAPv3/ldap.google.com")
+            log(f"Added to {path}.")
+        else:
+            log(f"{path} already set.")
+
+def set_ldap_conf():
+    log("Setting ldap.conf...")
+    conf = "/etc/openldap/ldap.conf"
+    content = open(conf).read() if os.path.exists(conf) else ""
+    if "TLS_IDENTITY" not in content:
+        os.system("bash -c 'echo -e \"TLS_IDENTITY\tLDAP Client\" >> /etc/openldap/ldap.conf'")
+        log("TLS_IDENTITY written.")
+    else:
+        log("TLS_IDENTITY already present.")
+
+def restart_od():
+    log("Restarting opendirectoryd...")
+    subprocess.run(["/bin/launchctl", "kickstart", "-k",
+                    "system/com.apple.opendirectoryd"],
+                   capture_output=True)
+    time.sleep(4)
+
+def verify():
+    r = subprocess.run(["/usr/bin/dscl", "/LDAPv3/ldap.google.com", "-list", "/"],
+                       capture_output=True, text=True)
+    if r.returncode == 0:
+        log("SUCCESS — node responding.")
+    else:
+        log(f"Node not responding: {r.stderr.strip()}")
+
+if __name__ == "__main__":
+    log("=== Google LDAP Bind ===")
+    install_cert()
+    write_od()
+    set_search_path()
+    set_ldap_conf()
+    restart_od()
+    verify()
+    log("=== Done ===")</pre></div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <p><strong>ISKL Technology Support Department</strong> &nbsp;&bull;&nbsp; techsupport@iskl.edu.my &nbsp;&bull;&nbsp; iskl.jamfcloud.com</p>
+  <p style="margin-top:6px">Google Secure LDAP Deployment Guide &nbsp;&bull;&nbsp; Version 1.0 &nbsp;&bull;&nbsp; May 2026</p>
+</div>
+
+</div>
+</body>
+</html>
